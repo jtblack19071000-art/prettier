@@ -253,10 +253,23 @@ function getBlockquoteRawText(text, node) {
   const rawLines = text.split("\n");
   const valueLines = node.value.split("\n");
   const resultLines = rawLines.map((rawLine, index) => {
+    const rawAngleBrackets = rawLine.match(angleBracketsRegex)[0];
+    if (!rawAngleBrackets) {
+      return rawLine;
+    }
+    /*
+     * Only the blockquote markers that `node.value` doesn't carry may be
+     * stripped. The leading `>`s of the value line are content, not markers, so
+     * they are kept in `rawLine` instead of being substituted in - otherwise an
+     * escaped `\>` gains a marker it never had (`\>` becoming `>\>`).
+     */
     const valueLine = valueLines[index] ?? "";
-    const leadingTextAngleBrackets =
-      valueLine.match(angleBracketsRegex)[0] ?? "";
-    return rawLine.replace(angleBracketsRegex, leadingTextAngleBrackets);
+    const contentAngleBrackets = valueLine.match(angleBracketsRegex)[0];
+    const markerLength = Math.max(
+      0,
+      rawAngleBrackets.length - contentAngleBrackets.length,
+    );
+    return rawLine.slice(markerLength);
   });
   return resultLines.join("\n");
 }
